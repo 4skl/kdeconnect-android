@@ -156,7 +156,7 @@ class MousePadPlugin : Plugin() {
                 val dis = DataInputStream(socket.getInputStream())
                 val bufferInfo = MediaCodec.BufferInfo()
 
-                while (streamRunning.get()) {
+                while (streamRunning.get() && surface.isValid) {
                     val frameLen = dis.readInt()
                     if (frameLen <= 0 || frameLen > 2_000_000) break
 
@@ -164,7 +164,7 @@ class MousePadPlugin : Plugin() {
                     dis.readFully(frameBytes)
 
                     var queued = false
-                    while (streamRunning.get() && !queued) {
+                    while (streamRunning.get() && !queued && surface.isValid) {
                         val inIdx = codec.dequeueInputBuffer(5_000)
                         if (inIdx >= 0) {
                             codec.getInputBuffer(inIdx)?.apply {
@@ -174,10 +174,12 @@ class MousePadPlugin : Plugin() {
                             codec.queueInputBuffer(inIdx, 0, frameLen, System.nanoTime() / 1000L, 0)
                             queued = true
                         }
-                        while (true) {
+                        while (surface.isValid) {
                             val outIdx = codec.dequeueOutputBuffer(bufferInfo, 0)
                             if (outIdx >= 0) {
                                 codec.releaseOutputBuffer(outIdx, true)
+                            } else if (outIdx == MediaCodec.INFO_OUTPUT_SURFACE_CHANGED) {
+                                // Surface dimensions changed; continue decoding
                             } else {
                                 break
                             }
