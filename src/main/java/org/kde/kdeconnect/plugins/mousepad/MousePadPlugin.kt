@@ -127,6 +127,8 @@ class MousePadPlugin : Plugin() {
         this.renderSurface = null
         this.pendingStreamConfig = null
         stopStreamDecoder()
+        mainHandler.removeCallbacks(flushDeltaRunnable)
+        deltaFlushScheduled = false
     }
 
     private fun startStreamDecoder(cfg: StreamConfig, surface: Surface) {
