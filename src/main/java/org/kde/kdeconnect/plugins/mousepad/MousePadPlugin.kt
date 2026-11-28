@@ -203,8 +203,8 @@ class MousePadPlugin : Plugin() {
                             val outIdx = codec.dequeueOutputBuffer(bufferInfo, 0)
                             if (outIdx >= 0) {
                                 codec.releaseOutputBuffer(outIdx, true)
-                            } else if (outIdx == MediaCodec.INFO_OUTPUT_SURFACE_CHANGED) {
-                                // Surface dimensions changed; continue decoding
+                            } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                                // Output format / surface dimensions changed; continue decoding
                             } else {
                                 break
                             }
