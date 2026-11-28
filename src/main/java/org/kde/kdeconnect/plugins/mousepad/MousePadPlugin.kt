@@ -38,6 +38,10 @@ class MousePadPlugin : Plugin() {
 
     private val streamRunning = AtomicBoolean(false)
     private var streamThread: Thread? = null
+    private var isScreenShareActive = false
+
+    val isScreenSharing: Boolean
+        get() = isScreenShareActive
     private var activeSocket: Socket? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -201,6 +205,7 @@ class MousePadPlugin : Plugin() {
 
     private fun stopStreamDecoder() {
         streamRunning.set(false)
+        isScreenShareActive = false
         try { activeSocket?.close() } catch (_: Exception) {}
         activeSocket = null
         streamThread?.interrupt()
@@ -236,6 +241,7 @@ class MousePadPlugin : Plugin() {
         // Set FPS
         fps?.let { np["fps"] = it }
         
+        isScreenShareActive = true
         sendPacket(np)
     }
 
