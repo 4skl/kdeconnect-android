@@ -137,9 +137,28 @@ class MousePadPlugin : Plugin() {
             var socket: Socket? = null
             var codec: MediaCodec? = null
             try {
-                socket = Socket().apply {
-                    tcpNoDelay = true
-                    connect(InetSocketAddress(cfg.host, cfg.port), 3000)
+                // Retry with exponential backoff in case GSConnect is still starting up
+                var connected = false
+                var attemptDelay = 500L
+                val maxDelay = 4000L
+                for (attempt in 1..5) {
+                    if (!streamRunning.get()) break
+                    try {
+                        socket = Socket().apply {
+                            tcpNoDelay = true
+                            connect(InetSocketAddress(cfg.host, cfg.port), 5000)
+                        }
+                        connected = true
+                        break
+                    } catch (e: java.io.IOException) {
+                        Log.d("MousePadPlugin", "TCP connect attempt $attempt failed, retrying in ${attemptDelay}ms")
+                        Thread.sleep(attemptDelay)
+                        attemptDelay = minOf(attemptDelay * 2, maxDelay)
+                    }
+                }
+                if (!connected || socket == null) {
+                    Log.e("MousePadPlugin", "Failed to connect after 5 attempts")
+                    return@Thread
                 }
                 activeSocket = socket
 
