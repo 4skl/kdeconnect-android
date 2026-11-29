@@ -70,6 +70,14 @@ class MousePadActivity :
     private var keyboardShown: Boolean = false
     private var isScreenSharing: Boolean = false
 
+    // Pinch-to-zoom tracking
+    private var pinchStartDistance: Float = 0f
+    private var pinchStartZoom: Float = 1.0f
+    private var isPinching: Boolean = false
+    private var currentZoom: Float = 1.0f
+    private var autoSwitchMonitorsEnabled: Boolean = true
+    private var pendingNewStreamDetails: Pair<String, Int>? = null
+
     private lateinit var mDetector: GestureDetector
     private var mSensorManager: SensorManager? = null
     private lateinit var mMousePadGestureDetector: MousePadGestureDetector
@@ -165,6 +173,11 @@ class MousePadActivity :
             }
         }
 
+        plugin.setScreenShareStreamDetailsCallbacks { host, port ->
+            if (isFinishing || isDestroyed) return@setScreenShareStreamDetailsCallbacks
+            switchToNewStream(host, port)
+        }
+
         window.decorView.isHapticFeedbackEnabled = true
 
         mDetector = GestureDetector(this, this)
@@ -201,6 +214,42 @@ class MousePadActivity :
         return Quadruple(w * mmPerPxX, h * mmPerPxY, w, h)
     }
 
+    private fun getFocusPoint(event: MotionEvent): Pair<Float, Float> {
+        if (event.pointerCount == 1) {
+            return Pair(event.x, event.y)
+        }
+        var sumX = 0f
+        var sumY = 0f
+        for (i in 0 until event.pointerCount) {
+            sumX += event.getX(i)
+            sumY += event.getY(i)
+        }
+        return Pair(sumX / event.pointerCount, sumY / event.pointerCount)
+    }
+
+    private fun getPointerDistance(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+        val dx = event.getX(0) - event.getX(1)
+        val dy = event.getY(0) - event.getY(1)
+        return kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+
+    private fun applyZoom(newZoom: Float) {
+        currentZoom = newZoom.coerceIn(0.25f, 5.0f)
+        plugin.setZoomLevel(currentZoom)
+    }
+
+    private fun getStreamLogicalSize(): Pair<Float, Float> {
+        val view = if (binding.screenDisplay.width > 0 && binding.screenDisplay.height > 0) {
+            binding.screenDisplay
+        } else {
+            binding.root
+        }
+        val w = view.width.toFloat()
+        val h = view.height.toFloat()
+        return Pair(w, h)
+    }
+
     private data class Quadruple(val wMm: Float, val hMm: Float, val wPx: Int, val hPx: Int)
 
     private fun setScreenSharingUiState(active: Boolean) {
@@ -225,6 +274,17 @@ class MousePadActivity :
                 val (wMm, hMm, wPx, hPx) = getViewportMetrics()
                 plugin.startScreenShare(wMm, hMm, wPx, hPx)
             }
+        }
+    }
+
+    private fun switchToNewStream(host: String, port: Int) {
+        if (host.isEmpty() || port == 0) return
+        // Stop the old stream decoder (keeps Surface valid)
+        plugin.stopStreamDecoder()
+        // Connect directly to the pre-warmed stream
+        binding.screenDisplay.post {
+            val (_, _, wPx, hPx) = getViewportMetrics()
+            plugin.startStreamFromDetails(host, port, wPx, hPx)
         }
     }
 
@@ -339,7 +399,50 @@ class MousePadActivity :
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
+        val actionType = event.actionMasked
+
+        // Handle pinch-to-zoom when screen sharing is active
+        // Distinguish between pinch (distance changing) and two-finger drag (scroll)
+        // by checking if the distance change exceeds a threshold
+        if (isScreenSharing && event.pointerCount >= 2) {
+            val distanceThreshold = 15f // minimum distance change to be considered a pinch
+            when (actionType) {
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    // Start of pinch gesture - record initial distance and zoom
+                    if (!isPinching) {
+                        pinchStartDistance = getPointerDistance(event)
+                        pinchStartZoom = currentZoom
+                        isPinching = true
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (isPinching) {
+                        val currentDistance = getPointerDistance(event)
+                        if (pinchStartDistance > 0) {
+                            val distanceChange = kotlin.math.abs(currentDistance - pinchStartDistance)
+                            // Only treat as pinch if distance changed significantly
+                            if (distanceChange > distanceThreshold) {
+                                val zoomFactor = currentDistance / pinchStartDistance
+                                val newZoom = (pinchStartZoom * zoomFactor).coerceIn(0.25f, 5.0f)
+                                applyZoom(newZoom)
+                                return true
+                            }
+                            // Distance didn't change enough - reset to let gesture detector handle as scroll
+                            pinchStartDistance = currentDistance
+                            pinchStartZoom = currentZoom
+                        }
+                    }
+                }
+                MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (isPinching) {
+                        isPinching = false
+                        pinchStartDistance = 0f
+                    }
+                }
+            }
+        }
+
+        when (actionType) {
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.pointerCount >= 2) multiTouchActive = true
             }
@@ -358,8 +461,6 @@ class MousePadActivity :
         if (mDetector.onTouchEvent(event)) {
             return true
         }
-
-        val actionType = event.actionMasked
 
         if (isScrolling || multiTouchActive) {
             if (actionType == MotionEvent.ACTION_UP || actionType == MotionEvent.ACTION_CANCEL) {
@@ -397,6 +498,19 @@ class MousePadActivity :
                         rawDxPx * mmPerPxX * mCurrentSensitivity,
                         rawDyPx * mmPerPxY * mCurrentSensitivity
                     )
+                    // Track cursor position for multiscreen auto-switching
+                    if (autoSwitchMonitorsEnabled) {
+                        val streamSize = getStreamLogicalSize()
+                        // Calculate current cursor position in stream coordinates
+                        // We approximate by adding the delta to a baseline position
+                        // The host tracks the actual cursor, but we track for boundary detection
+                        plugin.setCursorPosition(
+                            mCurrentX / currentZoom,
+                            mCurrentY / currentZoom,
+                            streamSize.first / currentZoom,
+                            streamSize.second / currentZoom
+                        )
+                    }
                 } else {
                     val deltaX = rawDxPx * displayDpiMultiplier * mCurrentSensitivity
                     val deltaY = rawDyPx * displayDpiMultiplier * mCurrentSensitivity
@@ -647,6 +761,13 @@ class MousePadActivity :
             if (doubleTapDragEnabled) R.string.mousepad_info_double_tap
             else R.string.mousepad_info
         )
+
+        // Read multiscreen auto-switch preference
+        autoSwitchMonitorsEnabled = p.getBoolean(
+            getString(R.string.mousepad_auto_switch_monitors_key),
+            true
+        )
+        plugin.setAutoSwitchMonitors(autoSwitchMonitorsEnabled)
 
         prefsApplied = true
     }

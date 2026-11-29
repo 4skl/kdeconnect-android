@@ -152,6 +152,23 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:summary="%s"
             android:title="@string/screen_share_fps_title" />
 
+        <SeekBarPreference
+            android:id="@+id/mousepad_zoom_sensitivity_pref"
+            android:defaultValue="100"
+            android:key="@string/mousepad_zoom_sensitivity_key"
+            android:title="@string/mousepad_zoom_sensitivity_title"
+            android:layout_width="wrap_content"
+            android:max="200"
+            android:min="10" />
+
+        <SwitchPreference
+            android:id="@+id/mousepad_auto_switch_monitors_pref"
+            android:defaultValue="true"
+            android:key="@string/mousepad_auto_switch_monitors_key"
+            android:title="@string/mousepad_auto_switch_monitors_title"
+            android:summaryOn="@string/auto_switch_monitors_on"
+            android:summaryOff="@string/auto_switch_monitors_off" />
+
     </org.kde.kdeconnect.helpers.LongSummaryPreferenceCategory>
 
 </PreferenceScreen>

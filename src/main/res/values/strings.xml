@@ -756,4 +756,15 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="screen_share_quality_key" translatable="false">screen_share_quality_key</string>
     <string name="screen_share_fps_key" translatable="false">screen_share_fps_key</string>
     <string name="screen_share_bitrate_key" translatable="false">screen_share_bitrate_key</string>
+
+    <!-- Zoom settings -->
+    <string name="mousepad_zoom_sensitivity_key" translatable="false">mousepad_zoom_sensitivity_key</string>
+    <string name="mousepad_zoom_sensitivity_title">Zoom Sensitivity</string>
+    <string name="mousepad_zoom_sensitivity_summary">Adjust pinch-to-zoom sensitivity</string>
+
+    <!-- Multiscreen settings -->
+    <string name="mousepad_auto_switch_monitors_key" translatable="false">mousepad_auto_switch_monitors_key</string>
+    <string name="mousepad_auto_switch_monitors_title">Auto-switch Monitors</string>
+    <string name="auto_switch_monitors_on">Automatically switch when cursor moves to another screen</string>
+    <string name="auto_switch_monitors_off">Manual screen switching only</string>
 </resources>

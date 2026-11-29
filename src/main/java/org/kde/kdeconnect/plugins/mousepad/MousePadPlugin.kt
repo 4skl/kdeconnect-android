@@ -8,6 +8,7 @@ package org.kde.kdeconnect.plugins.mousepad
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.graphics.RectF
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Build
@@ -33,6 +34,7 @@ class MousePadPlugin : Plugin() {
         private set
 
     private var screenShareStateCallback: ((Boolean) -> Unit)? = null
+    private var screenShareStreamDetailsCallback: ((String, Int) -> Unit)? = null
     private var renderSurface: Surface? = null
     private var pendingStreamConfig: StreamConfig? = null
 
@@ -50,6 +52,17 @@ class MousePadPlugin : Plugin() {
     private var pendingDy: Float = 0f
     private var pendingInMm: Boolean = false
     private var deltaFlushScheduled: Boolean = false
+
+    // Zoom level for screen sharing (1.0 = 1:1, >1 = zoomed in, <1 = zoomed out)
+    private var currentZoomLevel: Float = 1.0f
+
+    // Multiscreen: track monitor info for automatic switching
+    private var currentMonitorIndex: Int = 0
+    private var monitorBounds: List<RectF> = emptyList()
+    private var autoSwitchMonitors: Boolean = true
+
+    // Cursor position for multiscreen detection (in stream logical coordinates)
+    private var cursorPosition: Pair<Float, Float> = Pair(0f, 0f)
 
     private data class StreamConfig(
         val host: String,
@@ -107,10 +120,25 @@ class MousePadPlugin : Plugin() {
                 }
             }
         }
+
+        // Handle new stream details for seamless monitor switching (pre-warming)
+        if (packet.getString("streamHost", "")?.isNotEmpty() == true &&
+            packet.getInt("streamPort", 0) > 0 &&
+            packet.getBoolean("switchScreen", false)) {
+            val host = packet.getString("streamHost", "")
+            val port = packet.getInt("streamPort", 0)
+            mainHandler.post {
+                screenShareStreamDetailsCallback?.invoke(host, port)
+            }
+        }
     }
 
     fun setScreenShareCallbacks(onStateChanged: (Boolean) -> Unit) {
         this.screenShareStateCallback = onStateChanged
+    }
+
+    fun setScreenShareStreamDetailsCallbacks(onStreamDetails: (String, Int) -> Unit) {
+        this.screenShareStreamDetailsCallback = onStreamDetails
     }
 
     fun setRenderSurface(surface: Surface?) {
@@ -224,7 +252,7 @@ class MousePadPlugin : Plugin() {
         }, "ScreenShareH264Decoder").apply { start() }
     }
 
-    private fun stopStreamDecoder() {
+    fun stopStreamDecoder() {
         streamRunning.set(false)
         isScreenShareActive = false
         try { activeSocket?.close() } catch (_: Exception) {}
@@ -264,6 +292,18 @@ class MousePadPlugin : Plugin() {
         
         isScreenShareActive = true
         sendPacket(np)
+    }
+
+    fun startStreamFromDetails(streamHost: String, streamPort: Int, viewWidthPx: Int, viewHeightPx: Int) {
+        if (streamHost.isEmpty() || streamPort == 0) return
+        val cfg = StreamConfig(streamHost, streamPort, viewWidthPx, viewHeightPx)
+        pendingStreamConfig = cfg
+        renderSurface?.let { surface ->
+            if (surface.isValid) {
+                isScreenShareActive = true
+                startStreamDecoder(cfg, surface)
+            }
+        }
     }
 
     fun stopScreenShare() {
@@ -471,6 +511,75 @@ class MousePadPlugin : Plugin() {
         if (!device.isReachable) return
         val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
         np["key"] = content
+        sendPacket(np)
+    }
+
+    // Zoom level management
+    fun setZoomLevel(newZoom: Float) {
+        val clampedZoom = newZoom.coerceIn(0.25f, 5.0f)
+        if (clampedZoom != currentZoomLevel) {
+            currentZoomLevel = clampedZoom
+            sendZoomChange(clampedZoom)
+        }
+    }
+
+    fun getZoomLevel(): Float = currentZoomLevel
+
+    private fun sendZoomChange(zoom: Float) {
+        if (!device.isReachable) return
+        val np = NetworkPacket(PACKET_TYPE_SCREENSHARE)
+        np["zoom"] = zoom.toDouble()
+        sendPacket(np)
+    }
+
+    // Multiscreen management
+    fun setMonitorBounds(boundsList: List<RectF>, currentIndex: Int) {
+        monitorBounds = boundsList
+        currentMonitorIndex = currentIndex
+    }
+
+    fun setAutoSwitchMonitors(enabled: Boolean) {
+        autoSwitchMonitors = enabled
+    }
+
+    fun isAutoSwitchMonitorsEnabled(): Boolean = autoSwitchMonitors
+
+    fun setCursorPosition(x: Float, y: Float, streamWidth: Float, streamHeight: Float) {
+        val oldPosition = cursorPosition
+        cursorPosition = Pair(x, y)
+
+        // Check if cursor crossed monitor boundary (for multiscreen)
+        if (autoSwitchMonitors && monitorBounds.isNotEmpty() && oldPosition != cursorPosition) {
+            val (newX, newY) = cursorPosition
+
+            // Find which monitor the cursor is currently in
+            var foundIndex = -1
+            for ((i, bounds) in monitorBounds.withIndex()) {
+                val isInside = newX >= bounds.left && newX <= bounds.right &&
+                        newY >= bounds.top && newY <= bounds.bottom
+                if (isInside) {
+                    foundIndex = i
+                    break
+                }
+            }
+
+            // Switch if we're in a different monitor than before
+            if (foundIndex >= 0 && foundIndex != currentMonitorIndex) {
+                currentMonitorIndex = foundIndex
+                sendScreenSwitchRequest(monitorBounds[foundIndex], streamWidth, streamHeight)
+            }
+        }
+    }
+
+    private fun sendScreenSwitchRequest(bounds: RectF, streamWidth: Float, streamHeight: Float) {
+        if (!device.isReachable) return
+        val np = NetworkPacket(PACKET_TYPE_SCREENSHARE)
+        np["switchScreen"] = true
+        np["monitorIndex"] = currentMonitorIndex
+        np["monitorX"] = bounds.left.toDouble()
+        np["monitorY"] = bounds.top.toDouble()
+        np["monitorWidth"] = (bounds.right - bounds.left).toDouble()
+        np["monitorHeight"] = (bounds.bottom - bounds.top).toDouble()
         sendPacket(np)
     }
 
