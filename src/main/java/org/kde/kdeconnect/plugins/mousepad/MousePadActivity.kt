@@ -78,6 +78,10 @@ class MousePadActivity :
     private var autoSwitchMonitorsEnabled: Boolean = true
     private var pendingNewStreamDetails: Pair<String, Int>? = null
 
+    // Host-reported cursor position (in stream logical coordinates)
+    private var currentHostCursorX: Float = 0f
+    private var currentHostCursorY: Float = 0f
+
     private lateinit var mDetector: GestureDetector
     private var mSensorManager: SensorManager? = null
     private lateinit var mMousePadGestureDetector: MousePadGestureDetector
@@ -173,9 +177,16 @@ class MousePadActivity :
             }
         }
 
-        plugin.setScreenShareStreamDetailsCallbacks { host, port ->
+        plugin.setScreenShareStreamDetailsCallbacks { host, port, cursorX, cursorY ->
             if (isFinishing || isDestroyed) return@setScreenShareStreamDetailsCallbacks
-            switchToNewStream(host, port)
+            switchToNewStream(host, port, cursorX, cursorY)
+        }
+
+        plugin.setScreenShareCursorPositionCallbacks { cursorX, cursorY ->
+            if (isFinishing || isDestroyed) return@setScreenShareCursorPositionCallbacks
+            // Update cursor position from host for accurate multiscreen tracking
+            currentHostCursorX = cursorX
+            currentHostCursorY = cursorY
         }
 
         window.decorView.isHapticFeedbackEnabled = true
@@ -277,10 +288,15 @@ class MousePadActivity :
         }
     }
 
-    private fun switchToNewStream(host: String, port: Int) {
+    private fun switchToNewStream(host: String, port: Int, cursorX: Float = 0f, cursorY: Float = 0f) {
         if (host.isEmpty() || port == 0) return
         // Stop the old stream decoder (keeps Surface valid)
         plugin.stopStreamDecoder()
+        // Update host cursor position for accurate multiscreen tracking
+        if (cursorX >= 0f && cursorY >= 0f) {
+            currentHostCursorX = cursorX
+            currentHostCursorY = cursorY
+        }
         // Connect directly to the pre-warmed stream
         binding.screenDisplay.post {
             val (_, _, wPx, hPx) = getViewportMetrics()
@@ -501,14 +517,13 @@ class MousePadActivity :
                     // Track cursor position for multiscreen auto-switching
                     if (autoSwitchMonitorsEnabled) {
                         val streamSize = getStreamLogicalSize()
-                        // Calculate current cursor position in stream coordinates
-                        // We approximate by adding the delta to a baseline position
-                        // The host tracks the actual cursor, but we track for boundary detection
+                        // Use host-reported cursor position for accurate boundary detection
+                        // The host tracks the actual cursor in stream logical coordinates
                         plugin.setCursorPosition(
-                            mCurrentX / currentZoom,
-                            mCurrentY / currentZoom,
-                            streamSize.first / currentZoom,
-                            streamSize.second / currentZoom
+                            currentHostCursorX,
+                            currentHostCursorY,
+                            streamSize.first,
+                            streamSize.second
                         )
                     }
                 } else {

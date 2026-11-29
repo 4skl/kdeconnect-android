@@ -34,7 +34,8 @@ class MousePadPlugin : Plugin() {
         private set
 
     private var screenShareStateCallback: ((Boolean) -> Unit)? = null
-    private var screenShareStreamDetailsCallback: ((String, Int) -> Unit)? = null
+    private var screenShareStreamDetailsCallback: ((String, Int, Float, Float) -> Unit)? = null
+    private var screenShareCursorPositionCallback: ((Float, Float) -> Unit)? = null
     private var renderSurface: Surface? = null
     private var pendingStreamConfig: StreamConfig? = null
 
@@ -127,8 +128,20 @@ class MousePadPlugin : Plugin() {
             packet.getBoolean("switchScreen", false)) {
             val host = packet.getString("streamHost", "")
             val port = packet.getInt("streamPort", 0)
+            // Also get cursor position from host for accurate tracking
+            val cursorX = packet.getDouble("cursorX", -1.0).toFloat()
+            val cursorY = packet.getDouble("cursorY", -1.0).toFloat()
             mainHandler.post {
-                screenShareStreamDetailsCallback?.invoke(host, port)
+                screenShareStreamDetailsCallback?.invoke(host, port, cursorX, cursorY)
+            }
+        }
+
+        // Handle cursor position sent from host (for multiscreen tracking)
+        if (packet.getDouble("cursorX", -1.0) >= 0 && packet.getDouble("cursorY", -1.0) >= 0) {
+            val cursorX = packet.getDouble("cursorX", -1.0).toFloat()
+            val cursorY = packet.getDouble("cursorY", -1.0).toFloat()
+            mainHandler.post {
+                screenShareCursorPositionCallback?.invoke(cursorX, cursorY)
             }
         }
     }
@@ -137,8 +150,12 @@ class MousePadPlugin : Plugin() {
         this.screenShareStateCallback = onStateChanged
     }
 
-    fun setScreenShareStreamDetailsCallbacks(onStreamDetails: (String, Int) -> Unit) {
+    fun setScreenShareStreamDetailsCallbacks(onStreamDetails: (String, Int, Float, Float) -> Unit) {
         this.screenShareStreamDetailsCallback = onStreamDetails
+    }
+
+    fun setScreenShareCursorPositionCallbacks(onCursorPosition: (Float, Float) -> Unit) {
+        this.screenShareCursorPositionCallback = onCursorPosition
     }
 
     fun setRenderSurface(surface: Surface?) {
@@ -152,6 +169,8 @@ class MousePadPlugin : Plugin() {
 
     fun clearScreenShareCallbacks() {
         this.screenShareStateCallback = null
+        this.screenShareStreamDetailsCallback = null
+        this.screenShareCursorPositionCallback = null
         this.renderSurface = null
         this.pendingStreamConfig = null
         stopStreamDecoder()
@@ -241,9 +260,21 @@ class MousePadPlugin : Plugin() {
                 }
             } catch (e: Exception) {
                 if (streamRunning.get()) {
-                    Log.e("MousePadPlugin", "H264 stream error", e)
+                    // EOFException during read is expected when GSConnect closes the TCP
+                    // connection during screenshare shutdown. Log it as debug, not error.
+                    // Other exceptions are real errors and should be logged.
+                    if (e is java.io.EOFException) {
+                        Log.d("MousePadPlugin", "H264 stream ended (connection closed)")
+                    } else {
+                        Log.e("MousePadPlugin", "H264 stream error", e)
+                    }
                 }
             } finally {
+                // Always reset screenshare state when the decoder thread exits,
+                // regardless of whether it was a graceful stop or an unexpected error.
+                // This handles the race condition where the connection drops before
+                // stopStreamDecoder() is called from the Android side.
+                isScreenShareActive = false
                 try { codec?.stop() } catch (_: Exception) {}
                 try { codec?.release() } catch (_: Exception) {}
                 try { socket?.close() } catch (_: Exception) {}
@@ -580,6 +611,9 @@ class MousePadPlugin : Plugin() {
         np["monitorY"] = bounds.top.toDouble()
         np["monitorWidth"] = (bounds.right - bounds.left).toDouble()
         np["monitorHeight"] = (bounds.bottom - bounds.top).toDouble()
+        // Include current cursor position for accurate tracking on the host side
+        np["cursorX"] = cursorPosition.first.toDouble()
+        np["cursorY"] = cursorPosition.second.toDouble()
         sendPacket(np)
     }
 
