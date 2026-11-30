@@ -100,9 +100,6 @@ class MousePadActivity :
     private var modifierAltActive: Boolean = false
     private var modifierSuperActive: Boolean = false
     private var keyboardHapticEnabled: Boolean = false
-    private var toolbarTouchStartX: Float = 0f
-    private var toolbarTouchStartY: Float = 0f
-    private var toolbarTouchActive: Boolean = false
 
     override val binding: ActivityMousepadBinding by lazy {
         ActivityMousepadBinding.inflate(layoutInflater)
@@ -733,7 +730,6 @@ class MousePadActivity :
     }
 
     private fun setupKeyboardToolbar() {
-        val toolbar = binding.keyboardToolbarLayout.keyboardToolbar ?: return
 
         // Modifier buttons (toggle behavior)
         binding.keyboardToolbarLayout.keyboardModifierCtrl.setOnClickListener { view ->
@@ -760,44 +756,49 @@ class MousePadActivity :
             binding.keyboardToolbarLayout.keyboardKeyTab to KeyEvent.KEYCODE_TAB,
             binding.keyboardToolbarLayout.keyboardKeyEnter to KeyEvent.KEYCODE_ENTER,
             binding.keyboardToolbarLayout.keyboardKeyPageup to KeyEvent.KEYCODE_PAGE_UP,
-            binding.keyboardToolbarLayout.keyboardKeyUp to KeyEvent.KEYCODE_DPAD_UP,
+            binding.keyboardToolbarLayout.keyboardKeyHome to KeyEvent.KEYCODE_MOVE_HOME,
             binding.keyboardToolbarLayout.keyboardKeyPagedown to KeyEvent.KEYCODE_PAGE_DOWN,
             binding.keyboardToolbarLayout.keyboardKeyEnd to KeyEvent.KEYCODE_MOVE_END,
-            binding.keyboardToolbarLayout.keyboardKeyHome to KeyEvent.KEYCODE_MOVE_HOME,
+            binding.keyboardToolbarLayout.keyboardKeyUp to KeyEvent.KEYCODE_DPAD_UP,
             binding.keyboardToolbarLayout.keyboardKeyLeft to KeyEvent.KEYCODE_DPAD_LEFT,
             binding.keyboardToolbarLayout.keyboardKeyDown to KeyEvent.KEYCODE_DPAD_DOWN,
             binding.keyboardToolbarLayout.keyboardKeyRight to KeyEvent.KEYCODE_DPAD_RIGHT,
+            binding.keyboardToolbarLayout.keyboardKeyF1 to KeyEvent.KEYCODE_F1,
+            binding.keyboardToolbarLayout.keyboardKeyF2 to KeyEvent.KEYCODE_F2,
+            binding.keyboardToolbarLayout.keyboardKeyF3 to KeyEvent.KEYCODE_F3,
+            binding.keyboardToolbarLayout.keyboardKeyF4 to KeyEvent.KEYCODE_F4,
+            binding.keyboardToolbarLayout.keyboardKeyF5 to KeyEvent.KEYCODE_F5,
+            binding.keyboardToolbarLayout.keyboardKeyF6 to KeyEvent.KEYCODE_F6,
+            binding.keyboardToolbarLayout.keyboardKeyF7 to KeyEvent.KEYCODE_F7,
+            binding.keyboardToolbarLayout.keyboardKeyF8 to KeyEvent.KEYCODE_F8,
+            binding.keyboardToolbarLayout.keyboardKeyF9 to KeyEvent.KEYCODE_F9,
+            binding.keyboardToolbarLayout.keyboardKeyF10 to KeyEvent.KEYCODE_F10,
+            binding.keyboardToolbarLayout.keyboardKeyF11 to KeyEvent.KEYCODE_F11,
+            binding.keyboardToolbarLayout.keyboardKeyF12 to KeyEvent.KEYCODE_F12,
         )
 
-        val scrollThreshold = 10f
-
         for ((button, keyCode) in navButtons) {
+            var isPressed = false
             button.setOnTouchListener { view, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
-                        toolbarTouchStartX = event.rawX
-                        toolbarTouchStartY = event.rawY
-                        toolbarTouchActive = true
-                        plugin.sendNavigationKey(keyCode, true)
+                        isPressed = true
                         if (keyboardHapticEnabled) view.performHapticFeedback()
+                        plugin.sendNavigationKey(keyCode, true)
                         true
                     }
-                    MotionEvent.ACTION_MOVE -> {
-                        if (toolbarTouchActive) {
-                            val dx = kotlin.math.abs(event.rawX - toolbarTouchStartX)
-                            val dy = kotlin.math.abs(event.rawY - toolbarTouchStartY)
-                            if (dx > scrollThreshold || dy > scrollThreshold) {
-                                // User is scrolling, cancel the key press
-                                plugin.sendNavigationKey(keyCode, false)
-                                toolbarTouchActive = false
-                            }
-                        }
-                        true
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        if (toolbarTouchActive) {
+                    MotionEvent.ACTION_UP -> {
+                        if (isPressed) {
                             plugin.sendNavigationKey(keyCode, false)
-                            toolbarTouchActive = false
+                            isPressed = false
+                        }
+                        view.performClick()
+                        true
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        if (isPressed) {
+                            plugin.sendNavigationKey(keyCode, false)
+                            isPressed = false
                         }
                         true
                     }
