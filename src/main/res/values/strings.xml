@@ -156,6 +156,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     </string-array>
     <string name="mousepad_show_keyboard" translatable="false">Show keyboard initially</string>
     <string name="pref_mousepad_show_keyboard" translatable="false">pref_mousepad_show_keyboard</string>
+    <string name="pref_mousepad_keyboard_haptic" translatable="false">pref_mousepad_keyboard_haptic</string>
+    <string name="mousepad_keyboard_haptic_title">Haptic feedback</string>
+    <string name="mousepad_keyboard_haptic_summary">Vibrate on keyboard toolbar button press</string>
 
     <string name="sendkeystrokes_send_to">Send keystrokes to</string>
     <string name="sendkeystrokes_textbox_hint">Send keystrokes to host</string>
@@ -259,6 +262,25 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="middle_click">Send Middle Click</string>
     <string name="show_keyboard">Show Keyboard</string>
     <string name="show_mouse_and_keyboard">Show Mouse and Keyboard</string>
+    <string name="keyboard_toolbar_title">Keyboard Toolbar</string>
+    <string name="keyboard_modifier_ctrl">Ctrl</string>
+    <string name="keyboard_modifier_shift">Shift</string>
+    <string name="keyboard_modifier_alt">Alt</string>
+    <string name="keyboard_modifier_super">Super</string>
+    <string name="keyboard_key_escape">Esc</string>
+    <string name="keyboard_key_backspace">⌫</string>
+    <string name="keyboard_key_tab">Tab</string>
+    <string name="keyboard_key_enter">↵</string>
+    <string name="keyboard_key_pageup">PgUp</string>
+    <string name="keyboard_key_up">▲</string>
+    <string name="keyboard_key_pagedown">PgDn</string>
+    <string name="keyboard_key_end">End</string>
+    <string name="keyboard_key_home">Home</string>
+    <string name="keyboard_key_left">◄</string>
+    <string name="keyboard_key_down">▼</string>
+    <string name="keyboard_key_right">►</string>
+    <string name="keyboard_modifier_toggle_on">Modifier active</string>
+    <string name="keyboard_modifier_toggle_off">Modifier inactive</string>
     <string name="device_not_paired">Device not paired</string>
     <string name="pairing_missing_local_network_permission">Missing permission to access nearby devices, the app will not work.</string>
     <string name="pairing_duplicate_names">Caution: There are multiple devices with the same name.</string>

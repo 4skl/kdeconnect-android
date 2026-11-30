@@ -130,6 +130,14 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         android:title="@string/mousepad_show_keyboard"
         />
 
+    <SwitchPreference
+        android:id="@+id/pref_mousepad_keyboard_haptic"
+        android:defaultValue="false"
+        android:key="@string/pref_mousepad_keyboard_haptic"
+        android:title="@string/mousepad_keyboard_haptic_title"
+        android:summary="@string/mousepad_keyboard_haptic_summary"
+        />
+
     <org.kde.kdeconnect.helpers.LongSummaryPreferenceCategory
         android:key="@string/screen_share_pref_category"
         android:title="@string/screen_share_settings_title">

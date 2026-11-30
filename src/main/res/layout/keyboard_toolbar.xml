@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2024 KDE Connect Contributors
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+
+<HorizontalScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/keyboard_toolbar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_below="@id/mouse_buttons"
+    android:visibility="gone"
+    android:elevation="8dp"
+    android:background="?android:attr/colorBackground"
+    android:scrollbars="none"
+    android:fadingEdge="none">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="2dp">
+
+        <!-- Modifier keys -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_modifier_ctrl"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_modifier_ctrl"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/keyboard_modifier_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_modifier_shift"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_modifier_shift"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/keyboard_modifier_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_modifier_alt"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_modifier_alt"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/keyboard_modifier_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_modifier_super"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_modifier_super"
+            android:textSize="12sp"
+            android:textColor="@color/keyboard_modifier_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Navigation keys -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_escape"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_escape"
+            android:textSize="12sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_backspace"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_backspace"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_tab"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_tab"
+            android:textSize="12sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_enter"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_enter"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Page/Home + Arrows -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_pageup"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_pageup"
+            android:textSize="10sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_up"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_up"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_pagedown"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_pagedown"
+            android:textSize="10sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_end"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_end"
+            android:textSize="12sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:background="?android:attr/listDivider" />
+
+        <!-- Arrow keys -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_home"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_home"
+            android:textSize="12sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_left"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_left"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_down"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_down"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_right"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_right"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+    </LinearLayout>
+
+</HorizontalScrollView>

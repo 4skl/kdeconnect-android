@@ -17,9 +17,11 @@ import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.Menu
 import android.view.MenuItem
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.View
+import android.view.animation.AnimationUtils
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.core.content.getSystemService
@@ -90,6 +92,14 @@ class MousePadActivity :
     private val mouseDelta = PointerAccelerationProfile.MouseDelta()
     private lateinit var keyListenerView: KeyListenerView
     private var prefsApplied: Boolean = false
+
+    // Keyboard toolbar state
+    private var toolbarVisible: Boolean = false
+    private var modifierCtrlActive: Boolean = false
+    private var modifierShiftActive: Boolean = false
+    private var modifierAltActive: Boolean = false
+    private var modifierSuperActive: Boolean = false
+    private var keyboardHapticEnabled: Boolean = false
 
     override val binding: ActivityMousepadBinding by lazy {
         ActivityMousepadBinding.inflate(layoutInflater)
@@ -199,6 +209,8 @@ class MousePadActivity :
         keyListenerView = binding.keyListener
         keyListenerView.setDeviceId(plugin.device.deviceId)
         ViewCompat.setOnApplyWindowInsetsListener(keyListenerView, this)
+
+        setupKeyboardToolbar()
 
         plugin.preferences.registerOnSharedPreferenceChangeListener(this)
         applyPrefs()
@@ -693,6 +705,7 @@ class MousePadActivity :
         if (::keyListenerView.isInitialized) {
             imm?.hideSoftInputFromWindow(keyListenerView.windowToken, 0)
         }
+        hideKeyboardToolbar()
     }
 
     private fun showKeyboard() {
@@ -701,6 +714,7 @@ class MousePadActivity :
             keyListenerView.requestFocus()
             imm?.showSoftInput(keyListenerView, 0)
         }
+        showKeyboardToolbar()
     }
 
     private fun showCompose() {
@@ -709,9 +723,158 @@ class MousePadActivity :
         startActivity(intent)
     }
 
+    private fun setupKeyboardToolbar() {
+        val toolbar = binding.keyboardToolbarLayout.keyboardToolbar ?: return
+
+        // Modifier buttons (toggle behavior)
+        binding.keyboardToolbarLayout.keyboardModifierCtrl.setOnClickListener { view ->
+            if (keyboardHapticEnabled) view.performHapticFeedback()
+            toggleModifier("ctrl", ModifierType.CTRL)
+        }
+        binding.keyboardToolbarLayout.keyboardModifierShift.setOnClickListener { view ->
+            if (keyboardHapticEnabled) view.performHapticFeedback()
+            toggleModifier("shift", ModifierType.SHIFT)
+        }
+        binding.keyboardToolbarLayout.keyboardModifierAlt.setOnClickListener { view ->
+            if (keyboardHapticEnabled) view.performHapticFeedback()
+            toggleModifier("alt", ModifierType.ALT)
+        }
+        binding.keyboardToolbarLayout.keyboardModifierSuper.setOnClickListener { view ->
+            if (keyboardHapticEnabled) view.performHapticFeedback()
+            toggleModifier("super", ModifierType.SUPER)
+        }
+
+        // Navigation buttons (momentary press/release)
+        val navButtons = mapOf(
+            binding.keyboardToolbarLayout.keyboardKeyEscape to KeyEvent.KEYCODE_ESCAPE,
+            binding.keyboardToolbarLayout.keyboardKeyBackspace to KeyEvent.KEYCODE_DEL,
+            binding.keyboardToolbarLayout.keyboardKeyTab to KeyEvent.KEYCODE_TAB,
+            binding.keyboardToolbarLayout.keyboardKeyEnter to KeyEvent.KEYCODE_ENTER,
+            binding.keyboardToolbarLayout.keyboardKeyPageup to KeyEvent.KEYCODE_PAGE_UP,
+            binding.keyboardToolbarLayout.keyboardKeyUp to KeyEvent.KEYCODE_DPAD_UP,
+            binding.keyboardToolbarLayout.keyboardKeyPagedown to KeyEvent.KEYCODE_PAGE_DOWN,
+            binding.keyboardToolbarLayout.keyboardKeyEnd to KeyEvent.KEYCODE_MOVE_END,
+            binding.keyboardToolbarLayout.keyboardKeyHome to KeyEvent.KEYCODE_MOVE_HOME,
+            binding.keyboardToolbarLayout.keyboardKeyLeft to KeyEvent.KEYCODE_DPAD_LEFT,
+            binding.keyboardToolbarLayout.keyboardKeyDown to KeyEvent.KEYCODE_DPAD_DOWN,
+            binding.keyboardToolbarLayout.keyboardKeyRight to KeyEvent.KEYCODE_DPAD_RIGHT,
+        )
+
+        for ((button, keyCode) in navButtons) {
+            button.setOnTouchListener { view, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        plugin.sendNavigationKey(keyCode, true)
+                        if (keyboardHapticEnabled) view.performHapticFeedback()
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        plugin.sendNavigationKey(keyCode, false)
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
+    private enum class ModifierType {
+        CTRL, SHIFT, ALT, SUPER
+    }
+
+    private fun toggleModifier(modifier: String, type: ModifierType) {
+        val isActive = when (type) {
+            ModifierType.CTRL -> modifierCtrlActive
+            ModifierType.SHIFT -> modifierShiftActive
+            ModifierType.ALT -> modifierAltActive
+            ModifierType.SUPER -> modifierSuperActive
+        }
+
+        if (isActive) {
+            // Release modifier
+            plugin.sendModifierRelease(modifier)
+            when (type) {
+                ModifierType.CTRL -> modifierCtrlActive = false
+                ModifierType.SHIFT -> modifierShiftActive = false
+                ModifierType.ALT -> modifierAltActive = false
+                ModifierType.SUPER -> modifierSuperActive = false
+            }
+            updateModifierButtonAppearance(modifier, false)
+        } else {
+            // Press modifier
+            plugin.sendModifierPress(modifier)
+            when (type) {
+                ModifierType.CTRL -> modifierCtrlActive = true
+                ModifierType.SHIFT -> modifierShiftActive = true
+                ModifierType.ALT -> modifierAltActive = true
+                ModifierType.SUPER -> modifierSuperActive = true
+            }
+            updateModifierButtonAppearance(modifier, true)
+        }
+    }
+
+    private fun android.view.View.performHapticFeedback() {
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
+    }
+
+    private fun updateModifierButtonAppearance(modifier: String, active: Boolean) {
+        val button = when (modifier) {
+            "ctrl" -> binding.keyboardToolbarLayout.keyboardModifierCtrl
+            "shift" -> binding.keyboardToolbarLayout.keyboardModifierShift
+            "alt" -> binding.keyboardToolbarLayout.keyboardModifierAlt
+            "super" -> binding.keyboardToolbarLayout.keyboardModifierSuper
+            else -> return
+        }
+        button.isActivated = active
+    }
+
+    private fun showKeyboardToolbar() {
+        val toolbar = binding.keyboardToolbarLayout.keyboardToolbar ?: return
+        toolbar.visibility = View.VISIBLE
+        toolbar.startAnimation(AnimationUtils.loadAnimation(this, R.anim.slide_in_up))
+        toolbarVisible = true
+    }
+
+    private fun hideKeyboardToolbar() {
+        val toolbar = binding.keyboardToolbarLayout.keyboardToolbar ?: return
+        // Reset all modifier states when hiding toolbar
+        if (modifierCtrlActive) {
+            plugin.sendModifierRelease("ctrl")
+            modifierCtrlActive = false
+            updateModifierButtonAppearance("ctrl", false)
+        }
+        if (modifierShiftActive) {
+            plugin.sendModifierRelease("shift")
+            modifierShiftActive = false
+            updateModifierButtonAppearance("shift", false)
+        }
+        if (modifierAltActive) {
+            plugin.sendModifierRelease("alt")
+            modifierAltActive = false
+            updateModifierButtonAppearance("alt", false)
+        }
+        if (modifierSuperActive) {
+            plugin.sendModifierRelease("super")
+            modifierSuperActive = false
+            updateModifierButtonAppearance("super", false)
+        }
+        val slideOut = AnimationUtils.loadAnimation(this, R.anim.slide_out_down)
+        slideOut.setAnimationListener(object : android.view.animation.Animation.AnimationListener {
+            override fun onAnimationStart(animation: android.view.animation.Animation?) {}
+            override fun onAnimationEnd(animation: android.view.animation.Animation?) {
+                toolbar.visibility = View.GONE
+            }
+            override fun onAnimationRepeat(animation: android.view.animation.Animation?) {}
+        })
+        toolbar.startAnimation(slideOut)
+        toolbarVisible = false
+    }
+
     private fun applyPrefs() {
         if (prefsApplied) return
         val p = plugin.preferences
+
+        keyboardHapticEnabled = p.getBoolean(getString(R.string.pref_mousepad_keyboard_haptic), false)
 
         val reverseScroll = p.getBoolean(getString(R.string.mousepad_scroll_direction), false)
         scrollDirection = if (reverseScroll) -1 else 1

@@ -60,6 +60,18 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="cornerRadius">12dp</item>
     </style>
 
+    <!-- Keyboard toolbar button style -->
+    <style name="KdeConnectButton.KeyboardToolbar" parent="Widget.Material3.Button.TonalButton">
+        <item name="iconGravity">top</item>
+        <item name="iconPadding">0dp</item>
+        <item name="cornerRadius">6dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+    </style>
+
     <style name="ActionModeStyle" parent="Widget.AppCompat.ActionMode">
     </style>
     <style name="Theme.Transparent" parent="@style/Theme.AppCompat.NoActionBar">

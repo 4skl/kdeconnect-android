@@ -545,6 +545,36 @@ class MousePadPlugin : Plugin() {
         sendPacket(np)
     }
 
+    // Keyboard toolbar: modifier key press/release (modifier-only packets)
+    fun sendModifierPress(modifier: String) {
+        if (!device.isReachable) return
+        val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
+        np[modifier] = true
+        sendPacket(np)
+    }
+
+    fun sendModifierRelease(modifier: String) {
+        if (!device.isReachable) return
+        val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
+        np[modifier] = false
+        sendPacket(np)
+    }
+
+    // Keyboard toolbar: navigation key press/release
+    fun sendNavigationKey(keyCode: Int, isDown: Boolean) {
+        if (!device.isReachable) return
+        val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST)
+        val specialKey = KeyListenerView.SpecialKeysMap.get(keyCode, -1)
+        if (specialKey == -1) return
+        np["specialKey"] = specialKey
+        if (isDown) {
+            np["keydown"] = true
+        } else {
+            np["keyup"] = true
+        }
+        sendPacket(np)
+    }
+
     // Zoom level management
     fun setZoomLevel(newZoom: Float) {
         val clampedZoom = newZoom.coerceIn(0.25f, 5.0f)
