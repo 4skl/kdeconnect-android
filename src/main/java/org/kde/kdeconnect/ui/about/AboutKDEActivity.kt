@@ -57,7 +57,8 @@ private fun AboutKDETopBar(
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_arrow_back_black_24dp),
+                    painter = painterResource(id = R.drawable.
+                    ic_arrow_back_black_24dp),
                     contentDescription = "Back"
                 )
             }

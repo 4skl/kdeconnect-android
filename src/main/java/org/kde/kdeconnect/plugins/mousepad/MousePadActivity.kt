@@ -100,6 +100,9 @@ class MousePadActivity :
     private var modifierAltActive: Boolean = false
     private var modifierSuperActive: Boolean = false
     private var keyboardHapticEnabled: Boolean = false
+    private var toolbarTouchStartX: Float = 0f
+    private var toolbarTouchStartY: Float = 0f
+    private var toolbarTouchActive: Boolean = false
 
     override val binding: ActivityMousepadBinding by lazy {
         ActivityMousepadBinding.inflate(layoutInflater)
@@ -280,6 +283,8 @@ class MousePadActivity :
         if (active) {
             binding.mousepadInfo.visibility = View.GONE
             binding.screenDisplay.visibility = View.VISIBLE
+            // Show mouse buttons so user can click without needing the keyboard
+            binding.mouseButtons.visibility = View.VISIBLE
         } else {
             binding.screenDisplay.visibility = View.GONE
             binding.mousepadInfo.visibility = View.VISIBLE
@@ -330,9 +335,13 @@ class MousePadActivity :
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && pendingShowKeyboard) {
-            showKeyboard()
-            pendingShowKeyboard = false
+        if (hasFocus) {
+            // Always show the toolbar when the activity starts
+            showKeyboardToolbar()
+            if (pendingShowKeyboard) {
+                showKeyboard()
+                pendingShowKeyboard = false
+            }
         }
     }
 
@@ -760,16 +769,36 @@ class MousePadActivity :
             binding.keyboardToolbarLayout.keyboardKeyRight to KeyEvent.KEYCODE_DPAD_RIGHT,
         )
 
+        val scrollThreshold = 10f
+
         for ((button, keyCode) in navButtons) {
             button.setOnTouchListener { view, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
+                        toolbarTouchStartX = event.rawX
+                        toolbarTouchStartY = event.rawY
+                        toolbarTouchActive = true
                         plugin.sendNavigationKey(keyCode, true)
                         if (keyboardHapticEnabled) view.performHapticFeedback()
                         true
                     }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (toolbarTouchActive) {
+                            val dx = kotlin.math.abs(event.rawX - toolbarTouchStartX)
+                            val dy = kotlin.math.abs(event.rawY - toolbarTouchStartY)
+                            if (dx > scrollThreshold || dy > scrollThreshold) {
+                                // User is scrolling, cancel the key press
+                                plugin.sendNavigationKey(keyCode, false)
+                                toolbarTouchActive = false
+                            }
+                        }
+                        true
+                    }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        plugin.sendNavigationKey(keyCode, false)
+                        if (toolbarTouchActive) {
+                            plugin.sendNavigationKey(keyCode, false)
+                            toolbarTouchActive = false
+                        }
                         true
                     }
                     else -> false
