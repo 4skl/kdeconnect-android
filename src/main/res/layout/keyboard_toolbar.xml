@@ -166,12 +166,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:insetRight="0dp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/keyboard_key_up"
+            android:id="@+id/keyboard_key_home"
             style="@style/KdeConnectButton.KeyboardToolbar"
             android:layout_width="48dp"
             android:layout_height="40dp"
-            android:text="@string/keyboard_key_up"
-            android:textSize="14sp"
+            android:text="@string/keyboard_key_home"
+            android:textSize="12sp"
             android:textColor="@color/keyboard_nav_text"
             android:insetTop="0dp"
             android:insetBottom="0dp"
@@ -213,18 +213,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:background="?android:attr/listDivider" />
 
         <!-- Arrow keys -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/keyboard_key_home"
-            style="@style/KdeConnectButton.KeyboardToolbar"
-            android:layout_width="48dp"
-            android:layout_height="40dp"
-            android:text="@string/keyboard_key_home"
-            android:textSize="12sp"
-            android:textColor="@color/keyboard_nav_text"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:insetLeft="0dp"
-            android:insetRight="0dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/keyboard_key_left"
@@ -232,6 +220,19 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:layout_width="48dp"
             android:layout_height="40dp"
             android:text="@string/keyboard_key_left"
+            android:textSize="14sp"
+            android:textColor="@color/keyboard_nav_text"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/keyboard_key_up"
+            style="@style/KdeConnectButton.KeyboardToolbar"
+            android:layout_width="48dp"
+            android:layout_height="40dp"
+            android:text="@string/keyboard_key_up"
             android:textSize="14sp"
             android:textColor="@color/keyboard_nav_text"
             android:insetTop="0dp"
