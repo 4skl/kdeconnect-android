@@ -21,6 +21,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
@@ -777,25 +778,43 @@ class MousePadActivity :
             binding.keyboardToolbarLayout.keyboardKeyF12 to KeyEvent.KEYCODE_F12,
         )
 
+        val tapTimeout = ViewConfiguration.getTapTimeout().toLong()
+
         for ((button, keyCode) in navButtons) {
             var isPressed = false
+            var pendingPress: Runnable? = null
+
             button.setOnTouchListener { view, event ->
-                when (event.action) {
+                when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
-                        isPressed = true
-                        if (keyboardHapticEnabled) view.performHapticFeedback()
-                        plugin.sendNavigationKey(keyCode, true)
+                        val runnable = Runnable {
+                            isPressed = true
+                            if (keyboardHapticEnabled) view.performHapticFeedback()
+                            plugin.sendNavigationKey(keyCode, true)
+                        }
+                        pendingPress = runnable
+                        view.postDelayed(runnable, tapTimeout)
                         true
                     }
                     MotionEvent.ACTION_UP -> {
+                        pendingPress?.let { view.removeCallbacks(it) }
+                        pendingPress = null
                         if (isPressed) {
                             plugin.sendNavigationKey(keyCode, false)
                             isPressed = false
+                        } else {
+                            // Quick tap before timeout: send full press + release
+                            if (keyboardHapticEnabled) view.performHapticFeedback()
+                            plugin.sendNavigationKey(keyCode, true)
+                            plugin.sendNavigationKey(keyCode, false)
                         }
                         view.performClick()
                         true
                     }
                     MotionEvent.ACTION_CANCEL -> {
+                        // Scroll intercepted by HorizontalScrollView
+                        pendingPress?.let { view.removeCallbacks(it) }
+                        pendingPress = null
                         if (isPressed) {
                             plugin.sendNavigationKey(keyCode, false)
                             isPressed = false
